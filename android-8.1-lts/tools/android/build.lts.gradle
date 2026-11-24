@@ -82,6 +82,20 @@ mavenPublishing {
             url = "https://github.com/ffmpegkit-maintained/ffmpeg"
             connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
             developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
+            // ⚠️ La REVISION qui a produit le binaire. Les artefacts sont sous LGPL :
+            // un utilisateur doit pouvoir remonter du binaire a sa source. Le bloc
+            // nommait le depot, jamais la revision -- un tiers a donc devine, est tombe
+            // sur le workflow du tier payant, et a conclu de travers (issue #2).
+            //
+            // Pas de valeur par defaut : les tags suivent trois conventions (`7.1.6` nu,
+            // `v8.1.7`, `v8.1.9-lts-android`). Un tag deduit serait faux une fois sur
+            // deux, et un tag faux envoie le lecteur sur une revision qui n'est pas la
+            // sienne -- pire que pas de tag, parce qu'il a l'air d'une reponse.
+            //
+            // A passer en publiant :  -Ppublish.tag=<le tag exact>
+            if (project.findProperty('publish.tag')) {
+                tag = project.findProperty('publish.tag')
+            }
         }
     }
 }

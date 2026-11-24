@@ -6,7 +6,15 @@ android {
         namespace 'com.arthenica.ffmpegkit'
     }
     compileSdk 35
-    ndkVersion "26.2.11394342"
+    // ⚠️ CE FICHIER EST RECOPIE PAR-DESSUS
+    // android/ffmpeg-kit-android-lib/build.gradle PAR android.sh (lignes 39 et 45).
+    // C'est donc LUI qui decide, pas celui qu'on lit dans l'arbre apres coup --
+    // et c'est pour ca que la ligne 7.1 annoncait r26c en compilant avec r27c :
+    // le fichier genere disait vrai, le gabarit le remplacait par du faux.
+    // Mesure du 2026-11-24, build libre 7.1 : check-ndk.py a refuse, declared
+    // 26.2.11394342 contre 27.2.12479018 en usage. Meme defaut que 8.1.3, corrige
+    // pour 8.1 seulement -- une correction rangee dans un seul des trois domiciles.
+    ndkVersion "27.2.12479018"
 
     defaultConfig {
         minSdk 16
@@ -81,6 +89,20 @@ mavenPublishing {
             url = "https://github.com/ffmpegkit-maintained/ffmpeg"
             connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
             developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
+            // ⚠️ La REVISION qui a produit le binaire. Les artefacts sont sous LGPL :
+            // un utilisateur doit pouvoir remonter du binaire a sa source. Le bloc
+            // nommait le depot, jamais la revision -- un tiers a donc devine, est tombe
+            // sur le workflow du tier payant, et a conclu de travers (issue #2).
+            //
+            // Pas de valeur par defaut : les tags suivent trois conventions (`7.1.6` nu,
+            // `v8.1.7`, `v8.1.9-lts-android`). Un tag deduit serait faux une fois sur
+            // deux, et un tag faux envoie le lecteur sur une revision qui n'est pas la
+            // sienne -- pire que pas de tag, parce qu'il a l'air d'une reponse.
+            //
+            // A passer en publiant :  -Ppublish.tag=<le tag exact>
+            if (project.findProperty('publish.tag')) {
+                tag = project.findProperty('publish.tag')
+            }
         }
     }
 }

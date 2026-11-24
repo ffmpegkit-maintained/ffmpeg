@@ -91,9 +91,18 @@ mavenPublishing {
         }
 
         scm {
-            url = "https://github.com/ffmpegkit-maintained/ffmpeg-kit"
-            connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg-kit.git"
-            developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg-kit.git"
+            // Le depot s'appelle `ffmpeg` depuis le renommage ; `ffmpeg-kit` ne survit
+            // que par la redirection 301 de GitHub. Un lecteur qui remonte du binaire a
+            // la source ne devrait pas dependre d'une redirection.
+            url = "https://github.com/ffmpegkit-maintained/ffmpeg"
+            connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
+            developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
+            // La REVISION qui a produit le binaire -- voir build.lts.gradle pour le
+            // detail. Pas de valeur par defaut : un tag deduit serait faux une fois sur
+            // deux, et un tag faux a l'air d'une reponse.
+            if (project.findProperty('publish.tag')) {
+                tag = project.findProperty('publish.tag')
+            }
         }
     }
 }
