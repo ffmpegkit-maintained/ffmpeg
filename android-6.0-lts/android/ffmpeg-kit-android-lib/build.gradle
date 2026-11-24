@@ -56,6 +56,25 @@ android {
 // Version passed from CI via -Ppublish.version; falls back to local-dev default.
 def publishVersion = project.findProperty('publish.version') ?: '6.0.3'
 
+// ⚠️ LA REVISION QUI A PRODUIT LE BINAIRE, et pourquoi elle n'est pas devinee.
+//
+// Les artefacts publies ici sont sous LGPL : un utilisateur doit pouvoir remonter du
+// binaire a la source correspondante. Le bloc <scm> du POM nommait le DEPOT, jamais la
+// REVISION -- donc retrouver ce qui a produit une version donnee demandait de deviner.
+// Mesure du 2026-11-24 : un tiers a devine, est tombe sur le workflow du tier PAYANT, et
+// en a conclu que le build publie desactivait x86_64 et tirait d'un cache prive. Aucun
+// des deux n'est vrai du build libre. Voir ffmpegkit-maintained/ffmpeg#2.
+//
+// ⚠️ Et il n'a PAS de valeur par defaut, volontairement. Les tags de ce depot
+// suivent trois conventions -- `7.1.6` nu, `v8.1.7`, `v8.1.9-lts-android` -- donc
+// deduire le tag de la version ecrirait un <tag> faux pour la moitie des lignes. Un tag
+// faux envoie le lecteur sur une revision qui n'est pas la sienne : c'est pire que pas
+// de tag, parce qu'il a l'air d'une reponse.
+//
+// A passer au moment de publier :  -Ppublish.tag=<le tag exact>
+def publishTag = project.findProperty('publish.tag')
+
+
 // See the matching comment in tools/android/build.gradle - same
 // vanniktech-auto-configures-singleVariant reasoning applies here.
 mavenPublishing {
@@ -91,6 +110,8 @@ mavenPublishing {
             url = "https://github.com/ffmpegkit-maintained/ffmpeg"
             connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
             developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
+            // Ecrit seulement s'il a ete passe : voir le commentaire plus haut.
+            if (publishTag) { tag = publishTag }
         }
     }
 }
