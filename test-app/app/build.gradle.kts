@@ -3,17 +3,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// ⚠️ Un repertoire de sortie par palier teste, sur demande.
+// ⚠️ One output directory per tier under test, on request.
 //
-// Mesure du 2026-09-25 sur Windows : apres un passage, `app-debug.apk` reste verrouille
-// par un processus Java resident (les demons Gradle affiches STOPPED laissent des
-// processus vivants). Le passage suivant echoue a l'effacer --
+// Measured 2026-09-25 on Windows: after a run, `app-debug.apk` stays locked by a
+// resident Java process (Gradle daemons shown as STOPPED leave live processes
+// behind). The next run fails to delete it --
 //
 //   java.io.IOException: Unable to delete directory '…/app/build/outputs/apk/debug'
 //
-// -- et neuf paliers ont ete perdus ainsi, pour une cause qui n'a rien a voir avec le
-// produit mesure. Plutot que de lutter contre le verrou, on ne reecrit plus le meme
-// chemin : `-PbuildTag=<palier>` donne a chaque passage sa propre sortie.
+// -- and nine tiers were lost that way, to a cause with nothing to do with the
+// product being measured. Rather than fight the lock, we stop rewriting the same
+// path: `-PbuildTag=<tier>` gives each run its own output.
 val buildTag: String? = providers.gradleProperty("buildTag").orNull
 if (buildTag != null) {
     layout.buildDirectory.set(layout.projectDirectory.dir("build-$buildTag"))
@@ -28,10 +28,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        // L'AAR 8.1 gpl est arm64 SEUL : un emulateur x86_64 ne peut pas le charger.
-        // Les artefacts Maven portent arm64-v8a ET x86_64 ; on garde les deux pour
-        // pouvoir passer le meme APK sur le telephone et sur l'emulateur. Le payant
-        // n'a qu'arm64, et AGP se contente alors de ce qu'il trouve.
+        // The 8.1 gpl AAR is arm64 ONLY: an x86_64 emulator cannot load it.
+        // The Maven artifacts carry arm64-v8a AND x86_64; we keep both so the same APK
+        // can run on the phone and on the emulator. The paid one has arm64 only, and AGP
+        // then settles for what it finds.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     compileOptions {
@@ -40,42 +40,42 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    // ⚠️ PAS de useLegacyPackaging ici, et c'est deliberé.
+    // ⚠️ NO useLegacyPackaging here, and that is deliberate.
     //
     // J'ai commence par l'ajouter. L'emulateur refusait de charger certains paliers --
     //
     //   dlopen failed: can't enable GNU RELRO protection for
     //   ".../base.apk!/lib/x86_64/libavdevice.so": Out of memory
     //
-    // -- un palier passait, le suivant non, et j'ai mis cela sur le compte de
-    // l'empaquetage : les .so mappes depuis l'APK plutot qu'extraits sur disque.
-    // L'extraction faisait effectivement disparaitre le message.
+    // -- one tier passed, the next did not, and I put it down to packaging: .so
+    // files mapped from the APK rather than extracted to disk.
+    // Extraction did indeed make the message go away.
     //
-    // C'etait faux. La cause etait dans le produit : PT_GNU_RELRO depassait le dernier
-    // PT_LOAD sur les petites bibliotheques, calcule ainsi par le lld du NDK r26c, et
-    // « Out of memory » est le mot que mprotect emploie pour « plage invalide ».
-    // 7 paliers sur 9 des lignes 6.0 et 7.1 ne se chargeaient pas, sur aucun appareil.
+    // That was wrong. The cause was in the product: PT_GNU_RELRO overran the last
+    // PT_LOAD on the small libraries, as the NDK r26c lld computed it, and
+    // "Out of memory" is the word mprotect uses for "invalid range".
+    // 7 of the 9 tiers on the 6.0 and 7.1 lines would not load, on any device.
     //
-    // Donc l'extraction n'etait pas une neutralisation de bruit : c'etait un
-    // contournement qui MASQUAIT le defaut qu'on cherchait. Le harnais reste sur
-    // l'empaquetage par defaut -- celui de toute application qui nous consomme -- pour
-    // pouvoir revoir ce defaut-la si jamais il revient.
+    // So extraction was not noise suppression: it was a workaround that MASKED the
+    // very defect we were looking for. The harness stays on default packaging -- the
+    // packaging of any application that consumes us -- so that this defect can be seen
+    // again if it ever comes back.
 }
 
-// L'AAR a tester arrive par sa VALEUR, jamais par une copie dans l'arbre.
+// The AAR under test arrives by VALUE, never as a copy inside the tree.
 //
-// Ce harnais teste aussi des paliers payants. Sur un depot public, un AAR copie dans
-// `app/libs/` n'est protege que par une ligne de .gitignore -- et une garde CI ne
-// protegerait pas : elle s'execute APRES le push, quand le fichier est deja public,
-// et une reecriture d'historique ne purge pas vraiment GitHub (le projet l'a appris
-// en juillet 2026). Il faut donc que le fichier n'entre jamais dans l'arbre.
+// This harness also tests paid tiers. On a public repository, an AAR copied into
+// `app/libs/` is protected only by a .gitignore line -- and a CI guard would not
+// protect it: it runs AFTER the push, when the file is already public, and a
+// history rewrite does not really purge GitHub (this project learned that in
+// July 2026). So the file must never enter the tree at all.
 //
 //     ./gradlew :app:assembleDebug -PtestAar=D:/chemin/vers/ffmpeg-kit.aar
 //
-// Meme geste que le module `bench` du SDK Jokobee, qui mesure l'AAR livre par
-// `-PbenchAar=<chemin>` pour la meme raison.
+// Same move as the Jokobee SDK's `bench` module, which measures the AAR delivered
+// through `-PbenchAar=<path>` for the same reason.
 //
-// `app/libs/` reste accepte en repli pour un essai a la main, et reste gitignore.
+// `app/libs/` stays accepted as a fallback for a manual trial, and stays gitignored.
 val testAar: String? = providers.gradleProperty("testAar").orNull
 
 dependencies {

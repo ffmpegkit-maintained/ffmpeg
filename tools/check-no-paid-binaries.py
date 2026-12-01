@@ -26,16 +26,16 @@ import subprocess
 import sys
 
 # Free-tier artifacts, inputs to publish-maven-free.yml's alias publications.
-# ⚠️ Les deux AAR de prebuilt-aars/ sont sortis de cette liste le 2026-09-26.
+# ⚠️ The two AARs under prebuilt-aars/ left this list on 2026-09-26.
 #
-# Ils y figuraient comme « connus, donc acceptables ». Mesure faite ce jour-la : c'etaient
-# les octets de 6.0.3, tous deux refuses par check-elf-16kb.py (RELRO debordant le dernier
-# LOAD), et ffmpeg-kit-https.aar ne contenait meme pas libc++_shared.so. Or build.gradle
-# publie ce chemin TEL QUEL. Sans l'ecrasement du telechargement, 6.0.4 serait parti avec
-# eux -- definitivement, Maven Central etant immuable.
+# They were listed as "known, therefore acceptable". Measured that day: they were the
+# 6.0.3 bytes, both refused by check-elf-16kb.py (RELRO overrunning the last LOAD), and
+# ffmpeg-kit-https.aar did not even contain libc++_shared.so. And build.gradle publishes
+# that path AS IS. Without `gh release download` refusing to overwrite them, 6.0.4 would
+# have shipped with them -- permanently, Maven Central being immutable.
 #
-# Une liste d'exceptions dit « on sait que c'est la ». Elle ne dit pas « on sait ce que
-# c'est ». Le repertoire est maintenant gitignore et rempli au moment de publier.
+# An exception list says "we know it is there". It does not say "we know what it is".
+# The directory is now gitignored and filled at publication time.
 AUTORISES = {
     "android-6.0-lts/releases/ffmpeg-kit-6.0-lts-arm64-v8a.aar",
 }

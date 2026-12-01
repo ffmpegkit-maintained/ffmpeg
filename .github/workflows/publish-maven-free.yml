@@ -94,10 +94,10 @@ jobs:
           AAR_NAME="${{ steps.meta.outputs.aar_name }}"
           DEST="${LTS}/android/ffmpeg-kit-android-lib/build/outputs/aar/ffmpeg-kit-release.aar"
           mkdir -p "$(dirname "$DEST")"
-          # ⚠️ Le primaire porte arm64-v8a + x86_64 depuis 2026-09-24 et son fichier
-          # le dit. Les releases anterieures portent l'ancien nom, et republier une
-          # ancienne version est un cas reel -- c'est a quoi sert `publish_version`.
-          # On essaie le nom actuel, puis l'ancien.
+          # ⚠️ The primary has carried arm64-v8a + x86_64 since 2026-09-24 and its filename
+          # says so. Earlier releases carry the old name, and republishing an older version is
+          # a real case -- that is what `publish_version` is for.
+          # Try the current name, then the old one.
           ANCIEN_NOM="${AAR_NAME/-arm64-v8a-x86_64.aar/-arm64-v8a.aar}"
           if ! gh release download "${{ github.event.inputs.release_tag }}" \
             --repo "$GITHUB_REPOSITORY" --clobber --pattern "$AAR_NAME" --output "$DEST"; then
@@ -177,16 +177,16 @@ jobs:
             --output "${DEST_DIR}/ffmpeg-kit-full-gpl.aar"
           ls -la "$DEST_DIR"
 
-      # ⚠️ On lit les octets qu'on s'apprete a envoyer, avant de les envoyer.
+      # ⚠️ We read the bytes we are about to send, before sending them.
       #
-      # Maven Central est immuable : une version publiee ne se corrige pas, elle se
-      # remplace par une version superieure. Le controle doit donc etre AVANT.
+      # Maven Central is immutable: a published version is not corrected, it is replaced by
+      # a higher version. So the check has to come BEFORE.
       #
-      # Ce que cette etape aurait attrape le 2026-09-26 : deux AAR 6.0.3 suivis par git
+      # What this step would have caught on 2026-09-26: two 6.0.3 AARs tracked by git, one
       # sous prebuilt-aars/, que build.gradle publie tels quels, tous deux porteurs du
-      # defaut RELRO et l'un sans libc++_shared.so. Seul le refus d'ecrasement de
-      # `gh release download` a empeche 6.0.4 de partir avec. Un accident heureux n'est
-      # pas un controle.
+      # with the RELRO defect and one without libc++_shared.so. Only the refusal of
+      # `gh release download` to overwrite kept 6.0.4 from shipping with them. A happy
+      # accident is not a check.
       - name: Every .aar about to be published can be loaded
         run: |
           set -e
@@ -261,12 +261,12 @@ jobs:
             if curl -sf "$POM_URL" > /dev/null 2>&1; then
               echo "Version ${VERSION} of ${ARTIFACT} already on Maven Central — skipping."
             else
-              # ⚠️ Les quatre taches nommees, et pas `publishAndReleaseToMavenCentral`.
-              # Cette tache agregee publie les DOUZE publications declarees, alors que
-              # ce mode ne telecharge que l'AAR primaire : les huit paliers arrivent
+              # ⚠️ The four named tasks, not `publishAndReleaseToMavenCentral`.
+              # That aggregate task publishes all TWELVE declared publications, while this mode
+              # only downloads the primary AAR: the eight tiers would go out
               # par leurs modes dedies. Gradle valide avant d'envoyer et s'arretait sur
               # « Invalid publication 'mavenAudio': artifact file does not exist ».
-              # Le nom de l'etape disait « primary + redirects » ; la commande en
+              # The step name said "primary + redirects"; the command published
               # faisait autre chose.
               ./gradlew :ffmpeg-kit-android-lib:publishMavenPublicationToMavenCentralRepository \
                 :ffmpeg-kit-android-lib:publishMavenRedirectKitPublicationToMavenCentralRepository \

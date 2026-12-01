@@ -6,14 +6,14 @@ android {
         namespace 'com.arthenica.ffmpegkit'
     }
     compileSdk 35
-    // ⚠️ CE FICHIER EST RECOPIE PAR-DESSUS
+    // ⚠️ THIS FILE IS COPIED OVER
     // android/ffmpeg-kit-android-lib/build.gradle PAR android.sh (lignes 39 et 45).
-    // C'est donc LUI qui decide, pas celui qu'on lit dans l'arbre apres coup --
-    // et c'est pour ca que la ligne 7.1 annoncait r26c en compilant avec r27c :
-    // le fichier genere disait vrai, le gabarit le remplacait par du faux.
-    // Mesure du 2026-11-24, build libre 7.1 : check-ndk.py a refuse, declared
+    // So THIS is the file that decides, not the one you read in the tree afterwards --
+    // and that is why the 7.1 line announced r26c while compiling with r27c: the
+    // generated file told the truth, the template replaced it with a falsehood.
+    // Measured 2026-11-24, free 7.1 build: check-ndk.py refused it -- declared
     // 26.2.11394342 contre 27.2.12479018 en usage. Meme defaut que 8.1.3, corrige
-    // pour 8.1 seulement -- une correction rangee dans un seul des trois domiciles.
+    // for 8.1 only -- a fix filed in one of the three homes only.
     ndkVersion "27.2.12479018"
 
     defaultConfig {
@@ -90,17 +90,17 @@ mavenPublishing {
             url = "https://github.com/ffmpegkit-maintained/ffmpeg"
             connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
             developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
-            // ⚠️ La REVISION qui a produit le binaire. Les artefacts sont sous LGPL :
-            // un utilisateur doit pouvoir remonter du binaire a sa source. Le bloc
-            // nommait le depot, jamais la revision -- un tiers a donc devine, est tombe
-            // sur le workflow du tier payant, et a conclu de travers (issue #2).
+            // ⚠️ The REVISION that produced the binary. The artifacts are LGPL: a user must
+            // be able to get from the binary back to its source. The block named the
+            // repository, never the revision -- so a third party guessed, landed on the paid
+            // tier's workflow, and concluded wrongly (issue #2).
             //
-            // Pas de valeur par defaut : les tags suivent trois conventions (`7.1.6` nu,
-            // `v8.1.7`, `v8.1.9-lts-android`). Un tag deduit serait faux une fois sur
-            // deux, et un tag faux envoie le lecteur sur une revision qui n'est pas la
-            // sienne -- pire que pas de tag, parce qu'il a l'air d'une reponse.
+            // No default: the tags follow three conventions (bare `7.1.6`, `v8.1.7`,
+            // `v8.1.9-lts-android`). A derived tag would be wrong half the time, and a wrong
+            // tag sends the reader to a revision that is not theirs -- worse than no tag,
+            // because it looks like an answer.
             //
-            // A passer en publiant :  -Ppublish.tag=<le tag exact>
+            // Pass it when publishing:  -Ppublish.tag=<the exact tag>
             if (project.findProperty('publish.tag')) {
                 tag = project.findProperty('publish.tag')
             }
@@ -124,21 +124,21 @@ dependencies {
 }
 
 // ==========================================================================
-// La revision qui a construit cet AAR est ECRITE DEDANS.
+// The revision that built this AAR is WRITTEN INSIDE IT.
 //
-// Mesure du 2026-12-01 : un tiers a demande la source correspondante de
-// ffmpeg-kit-full:8.1.7 (LGPL) et proposait de construire depuis le tag dont la
-// release porte l'AAR publie. Ce tag ne le construit pas -- il lui manque le
-// filet libpng, sans lequel la compilation se bloque indefiniment. Un tag de
-// release dit ce qui a ete LIVRE, pas ce qui l'a CONSTRUIT.
+// Measured 2026-12-01: a third party asked for the corresponding source of
+// ffmpeg-kit-full:8.1.7 (LGPL) and proposed building from the tag whose release
+// holds the published AAR. That tag does not build it -- it lacks the libpng
+// safety net, without which the build deadlocks for ever. A release tag says what
+// was RELEASED, not what BUILT it.
 //
-// Le POM a recu <scm><tag>, mais les paliers payants sont vendus comme fichiers
-// AAR, sans POM -- et les variantes GPL portent une obligation de source
-// correspondante envers CHAQUE acheteur. Pour eux, rien ne nommait la revision :
-// ni les notes de release, ni le POM, ni le binaire.
+// The POM now carries <scm><tag>, but the paid tiers are sold as .aar FILES, with
+// no POM -- and the GPL variants carry a corresponding-source obligation toward
+// EVERY buyer. For them nothing named the revision: not the release notes, not the
+// POM, not the binary.
 //
-// Un run CI se purge, une branche bouge, un POM n'accompagne pas un fichier
-// vendu. Une revision gravee dans le livrable suit le livrable.
+// A CI run gets purged, a branch moves, a POM does not travel with a file that was
+// sold. A revision written into the deliverable follows the deliverable.
 //
 // Lisible a l'execution :
 //   context.assets.open("ffmpeg-kit-build.properties")
@@ -168,8 +168,8 @@ tasks.register("writeFfmpegKitBuildInfo") {
         def dateRev = ffmpegKitGit("log", "-1", "--format=%cI")
         def propre = ffmpegKitGit("status", "--porcelain").isEmpty()
 
-        // Le pin FFmpeg se lit dans scripts/source.sh, pas dans une constante
-        // recopiee : c'est une table recopiee qui avait deja produit la derive.
+        // The FFmpeg pin is read from scripts/source.sh, never from a transcribed
+        // constant: a transcribed table is what produced the drift in the first place.
         def pin = "unavailable"
         def src = project.file("../../scripts/source.sh")
         if (src.exists()) {

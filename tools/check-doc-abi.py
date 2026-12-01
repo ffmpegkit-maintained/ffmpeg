@@ -72,7 +72,7 @@ def prose(chemin: str) -> "list[str]":
         if dans_bloc:
             lignes.append("")
             continue
-        # Ce qui est entre guillemets droits est rapporte, pas affirme.
+        # What sits in straight quotes is reported, not asserted.
         lignes.append(re.sub(r'"[^"]*"', "", l))
     return lignes
 

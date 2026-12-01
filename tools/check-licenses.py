@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Chaque bibliotheque native livree a sa licence dans l'AAR.
+"""Every third-party library shipped carries its licence inside the AAR.
 
-MESURE DU 2026-12-01
+MEASURED, 2026-12-01
 --------------------
-Les AAR payants 8.1 (Pro et Pro GPL, vendus sur Gumroad) embarquent
-`jni/arm64-v8a/libwhisperkit.so` et **aucune licence whisper**. La licence MIT de
-whisper.cpp exige que son avis de droit d'auteur accompagne toute copie
-substantielle : un produit vendu partait sans.
+The paid 8.1 AARs (Pro and Pro GPL, sold on Gumroad) ship
+`jni/arm64-v8a/libwhisperkit.so` and **no whisper licence at all**. whisper.cpp is MIT,
+and MIT requires its copyright notice to accompany any substantial copy: a product being
+sold was going out without it.
 
-La cause n'etait pas un oubli de redaction. Dans `android.sh`, la boucle qui copie les
-licences vers `res/raw/` parcourait `{0..49}` -- une borne litterale -- alors que
-`LIBRARY_WHISPER=92`. whisper etait la seule bibliotheque ajoutee apres le bloc Linux,
-donc la seule a tomber hors de la boucle. Personne ne pouvait le voir dans le journal :
-la boucle reussissait, elle ne visitait simplement pas cet indice.
+The cause was not a drafting oversight. In `android.sh`, the loop that copies licences
+into `res/raw/` walked `{0..49}` -- a literal bound -- while `LIBRARY_WHISPER=92`.
+whisper was the only library added after the Linux block, and so the only one to fall
+outside the loop. Nothing showed in the log: the loop succeeded, it simply never visited
+that index.
 
-La boucle parcourt desormais `"${!ENABLED_LIBRARIES[@]}"`, les indices qui existent.
-Ceci est le filet : il lit l'AAR livre, pas la boucle censee l'avoir rempli.
+The loop now walks `"${!ENABLED_LIBRARIES[@]}"`, the indices that exist. This is the net:
+it reads the delivered AAR, not the loop that was supposed to fill it.
 
-CE QUE CECI REFUSE
-------------------
-  1. un AAR sans aucun fichier de licence -- la copie a echoue en silence
-  2. un AAR qui porte une bibliotheque native tierce connue sans sa licence
-     (`libwhisperkit.so` sans `license_whisper.txt`)
-  3. un fichier de licence vide
+WHAT THIS REFUSES
+-----------------
+  1. an AAR with no licence file at all -- the copy failed silently
+  2. an AAR shipping a known third-party native library without its licence
+     (`libwhisperkit.so` without `license_whisper.txt`)
+  3. an empty licence file
 
-Usage : check-licenses.py <aar>
+Usage: check-licenses.py <aar>
 """
 
 import os
@@ -32,14 +32,14 @@ import re
 import sys
 import zipfile
 
-# bibliotheque native livree -> licence qu'elle rend obligatoire.
-# Les bibliotheques FFmpeg (libav*, libsw*) sont couvertes par license.txt lui-meme ;
-# ce qui compte ici, c'est ce que NOUS ajoutons par-dessus.
+# native library shipped -> the licence it makes mandatory.
+# The FFmpeg libraries (libav*, libsw*) are covered by license.txt itself; what
+# matters here is what WE add on top.
 EXIGENCES = {
     "libwhisperkit.so": ("license_whisper.txt", "whisper.cpp / ggml (MIT)"),
 }
 
-# Ces bibliotheques viennent du NDK ou de notre propre code : rien a attribuer.
+# These come from the NDK or from our own code: nothing to attribute.
 NOTRES = {"libffmpegkit.so", "libffmpegkit_abidetect.so", "libc++_shared.so"}
 
 
@@ -49,7 +49,7 @@ def main():
         return 2
     aar = sys.argv[1]
     if not os.path.exists(aar):
-        print(f"::error::aucun AAR a {aar}")
+        print(f"::error::no AAR at {aar}")
         return 1
 
     with zipfile.ZipFile(aar) as z:
@@ -62,19 +62,19 @@ def main():
         natives = sorted({os.path.basename(n) for n in noms if n.endswith(".so")})
 
     print(f"{os.path.basename(aar)}")
-    print(f"  bibliotheques natives : {len(natives)}")
-    print(f"  fichiers de licence   : {len(licences)}")
+    print(f"  native libraries : {len(natives)}")
+    print(f"  licence files    : {len(licences)}")
 
-    echecs = []
+    failures = []
 
     if not licences:
-        echecs.append(
-            "aucun fichier res/raw/license*.txt : la copie des licences n'a rien produit"
+        failures.append(
+            "no res/raw/license*.txt at all: the licence copy produced nothing"
         )
 
     for nom, taille in sorted(licences.items()):
         if taille == 0:
-            echecs.append(f"{nom} est vide")
+            failures.append(f"{nom} is empty")
 
     for so in natives:
         if so in NOTRES:
@@ -84,18 +84,18 @@ def main():
             continue
         fichier, quoi = exige
         if fichier not in licences:
-            echecs.append(
-                f"{so} est livre, mais res/raw/{fichier} manque -- {quoi} exige que son"
-                " avis accompagne le binaire"
+            failures.append(
+                f"{so} is shipped, but res/raw/{fichier} is missing -- {quoi} requires its"
+                " notice to accompany the binary"
             )
         else:
             print(f"  {so} -> {fichier} ({licences[fichier]} octets)")
 
-    if echecs:
-        for e in echecs:
+    if failures:
+        for e in failures:
             print("::error::" + e)
         return 1
-    print("OK : chaque bibliotheque tierce livree a sa licence dans l'AAR.")
+    print("OK: every third-party library shipped carries its licence in the AAR.")
     return 0
 
 

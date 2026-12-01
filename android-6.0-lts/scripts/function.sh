@@ -2186,9 +2186,9 @@ apply_library_patches() {
     return 0
   fi
 
-  # Le manifeste decrit CE passage : on retire les lignes de cette bibliotheque
-  # avant de les reecrire, sinon un cache restaure laisserait croire qu'une rustine
-  # retiree du depot est toujours dans le binaire.
+  # The manifest describes THIS pass: we drop this library's lines before rewriting
+  # them, otherwise a restored cache would suggest a patch removed from the
+  # repository is still in the binary.
   local MANIFEST
   MANIFEST=$(patch_manifest_path)
   if [ -f "${MANIFEST}" ]; then
@@ -2242,27 +2242,27 @@ source_fingerprint() {
   local PATCH_DIR="${BASEDIR}/patches/${LIB_NAME}"
   local PATCH_HASH="nopatch"
 
-  # Un dossier existant mais vide doit rendre "nopatch", pas le hash de la chaine
-  # vide : deux representations du meme etat invalideraient un arbre sain.
+  # An existing but empty directory must yield "nopatch", not the hash of the empty
+  # string: two representations of the same state would invalidate a healthy tree.
   if [ -d "${PATCH_DIR}" ] && ls "${PATCH_DIR}"/*.patch >/dev/null 2>&1; then
     PATCH_HASH=$(cat "${PATCH_DIR}"/*.patch | sha256sum | cut -c1-16)
   fi
 
-  # ⚠️ La chaine d'outils fait partie de l'etat de l'arbre.
+  # ⚠️ The toolchain is part of the tree's state.
   #
-  # Mesure du 2026-09-25 : le passage de 6.0 et 7.1 au NDK r27c corrige un defaut qui
-  # empechait 7 paliers sur 9 de se charger (PT_GNU_RELRO debordant le dernier LOAD,
-  # calcule par le lld du r26c). Mais ni le tag amont ni le jeu de rustines ne bougent
-  # pour autant : l'empreinte aurait correspondu, l'arbre restaure du checkpoint aurait
-  # ete garde, `library_is_installed` aurait vu un prebuilt/ existant, et le build
-  # aurait republie les MEMES binaires defectueux -- vert, et identique.
+  # Measured 2026-09-25: moving 6.0 and 7.1 to NDK r27c fixes a defect that kept 7 of
+  # 9 tiers from loading (PT_GNU_RELRO overrunning the last LOAD, as computed by the
+  # r26c lld). But neither the upstream tag nor the patch set moves for that: the
+  # fingerprint would have matched, the tree restored from the checkpoint would have
+  # been kept, `library_is_installed` would have seen an existing prebuilt/, and the
+  # build would have republished the SAME broken binaries -- green, and identical.
   #
-  # Un changement de compilateur change le binaire. L'empreinte doit le dire.
+  # A compiler change changes the binary. The fingerprint has to say so.
   local NDK_ID="nondk"
   if [ -n "${ANDROID_NDK_ROOT}" ] && [ -r "${ANDROID_NDK_ROOT}/source.properties" ]; then
-    # sed plutot que grep|tr : pas une seule sequence d'echappement a faire
-    # survivre a un script de patch. La version precedente portait un CR brut,
-    # invisible, dans un script shell -- et check-eol.py l'a vu dans le commit.
+    # sed rather than grep|tr: not one escape sequence to keep alive through a patch
+    # script. The previous version carried a raw CR, invisible, inside a shell script
+    # -- and check-eol.py caught it in the commit.
     NDK_ID=$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "${ANDROID_NDK_ROOT}/source.properties" | head -1)
     NDK_ID=${NDK_ID%%[[:space:]]*}
   fi
@@ -2317,8 +2317,8 @@ invalidate_stale_sources() {
 
     SOURCE_ID=$(get_library_source "${LIB_NAME}" 2)
     [ -n "${SOURCE_ID}" ] || continue
-    # L'empreinte porte le tag ET le jeu de rustines : un tag inchange avec
-    # une rustine ajoutee donne une empreinte differente, donc un arbre jete.
+    # The fingerprint carries the tag AND the patch set: an unchanged tag with an added
+    # patch yields a different fingerprint, and so a discarded tree.
     SOURCE_ID=$(source_fingerprint "${LIB_NAME}" "${SOURCE_ID}")
 
     STAMP="${BASEDIR}/prebuilt/.source-id-${LIB_NAME}"

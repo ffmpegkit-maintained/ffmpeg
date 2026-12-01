@@ -48,22 +48,22 @@ android {
 // Version passed from CI via -Ppublish.version; falls back to local-dev default.
 def publishVersion = project.findProperty('publish.version') ?: '7.1.5'
 
-// ⚠️ LA REVISION QUI A PRODUIT LE BINAIRE, et pourquoi elle n'est pas devinee.
+// ⚠️ THE REVISION THAT PRODUCED THE BINARY, and why it is not guessed.
 //
-// Les artefacts publies ici sont sous LGPL : un utilisateur doit pouvoir remonter du
-// binaire a la source correspondante. Le bloc <scm> du POM nommait le DEPOT, jamais la
-// REVISION -- donc retrouver ce qui a produit une version donnee demandait de deviner.
-// Mesure du 2026-11-24 : un tiers a devine, est tombe sur le workflow du tier PAYANT, et
-// en a conclu que le build publie desactivait x86_64 et tirait d'un cache prive. Aucun
-// des deux n'est vrai du build libre. Voir ffmpegkit-maintained/ffmpeg#2.
+// The artifacts published here are LGPL: a user must be able to get from the binary
+// to the corresponding source. The POM's <scm> block named the REPOSITORY, never the
+// REVISION -- so finding what produced a given version took guesswork.
+// Measured 2026-11-24: a third party guessed, landed on the PAID tier's workflow, and
+// concluded the published build disabled x86_64 and restored from a private cache.
+// Neither is true of the free build. See ffmpegkit-maintained/ffmpeg#2.
 //
-// ⚠️ Et il n'a PAS de valeur par defaut, volontairement. Les tags de ce depot
-// suivent trois conventions -- `7.1.6` nu, `v8.1.7`, `v8.1.9-lts-android` -- donc
-// deduire le tag de la version ecrirait un <tag> faux pour la moitie des lignes. Un tag
-// faux envoie le lecteur sur une revision qui n'est pas la sienne : c'est pire que pas
-// de tag, parce qu'il a l'air d'une reponse.
+// ⚠️ And it has NO default, deliberately. The tags in this repository follow three
+// conventions -- bare `7.1.6`, `v8.1.7`, `v8.1.9-lts-android` -- so deriving the tag
+// from the version would write a wrong <tag> for half the lines. A wrong tag sends
+// the reader to a revision that is not theirs: worse than no tag, because it looks
+// like an answer.
 //
-// A passer au moment de publier :  -Ppublish.tag=<le tag exact>
+// Pass it when publishing:  -Ppublish.tag=<the exact tag>
 def publishTag = project.findProperty('publish.tag')
 
 
@@ -102,7 +102,7 @@ mavenPublishing {
             url = "https://github.com/ffmpegkit-maintained/ffmpeg"
             connection = "scm:git:git://github.com/ffmpegkit-maintained/ffmpeg.git"
             developerConnection = "scm:git:ssh://git@github.com/ffmpegkit-maintained/ffmpeg.git"
-            // Ecrit seulement s'il a ete passe : voir le commentaire plus haut.
+            // Written only if it was passed: see the comment above.
             if (publishTag) { tag = publishTag }
         }
     }
@@ -747,7 +747,7 @@ dependencies {
     testImplementation 'org.json:json:20230618'
 }
 
-// --- THIRD-PARTY-NOTICES : bundle automatique dans les assets de l'AAR ---
+// --- THIRD-PARTY-NOTICES: bundled automatically into the AAR's assets ---
 tasks.register("copyThirdPartyNotices", Copy) {
     from rootProject.file("../../THIRD-PARTY-NOTICES.txt")
     into layout.projectDirectory.dir("src/main/assets")

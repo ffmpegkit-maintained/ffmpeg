@@ -70,7 +70,7 @@ def phdrs(blob):
 
 
 def juger(nom, blob):
-    """Liste des reproches, vide si la bibliotheque est chargeable."""
+    """List of complaints; empty when the library is loadable."""
     p = phdrs(blob)
     if p is None:
         return []
@@ -140,19 +140,19 @@ def main():
             print("   aucune bibliotheque native lue")
 
     print("")
-    print("%d bibliotheque(s) lue(s), %d refusee(s)" % (lus, mauvais))
+    print("%d library/ies read, %d refused" % (lus, mauvais))
     if lus == 0:
-        # Une garde qui ne lit rien ne doit pas rendre un verdict de succes.
+        # A guard that reads nothing must not return a verdict of success.
         print("AUCUNE bibliotheque lue -- le chemin est probablement faux. Refus.")
         return 1
     if mauvais:
         print("")
-        print("Ces bibliotheques ne se chargeront pas : `dlopen` echoue avant que la")
-        print("moindre fonction soit appelee. Un artefact qui les contient ne doit pas")
-        print("etre publie. Cause connue : NDK r26c ; le r27c corrige les deux calculs.")
+        print("These libraries will not load: `dlopen` fails before a single function")
+        print("is called. An artifact containing them must not be published. Known")
+        print("cause: NDK r26c; r27c fixes both calculations.")
         return 1
-    print("OK: toutes les bibliotheques sont alignees sur 16 Ko et leur RELRO tient")
-    print("    dans les segments charges.")
+    print("OK: every library is 16 KB aligned and its RELRO fits inside the loaded")
+    print("    segments.")
     return 0
 
 

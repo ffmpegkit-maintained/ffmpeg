@@ -306,12 +306,12 @@ if [[ -n ${ANDROID_ARCHITECTURES} ]]; then
   # COPY EXTERNAL LIBRARY LICENSES
   LICENSE_BASEDIR="${BASEDIR}"/android/ffmpeg-kit-android-lib/src/main/res/raw
   rm -f "${LICENSE_BASEDIR}"/*.txt 1>>"${BASEDIR}"/build.log 2>&1 || exit 1
-  # ⚠️ Cette borne etait litterale : {0..49}. Mesure du 2026-12-01 : les AAR payants
-  # 8.1 embarquent libwhisperkit.so et AUCUNE licence whisper, parce que
-  # LIBRARY_WHISPER=92 tombe hors de la boucle. La licence MIT de whisper.cpp exige
-  # que son avis accompagne le binaire, et un produit vendu partait sans.
-  # On parcourt desormais les indices qui existent : une bibliotheque ajoutee est
-  # couverte sans que personne ait a se souvenir de deplacer une borne.
+  # ⚠️ This bound used to be a literal: {0..49}. Measured 2026-12-01: the paid 8.1
+  # AARs ship libwhisperkit.so and NO whisper licence, because LIBRARY_WHISPER=92
+  # falls outside the loop. whisper.cpp is MIT, which requires its notice to
+  # accompany the binary, and a product being sold was going out without it.
+  # We now walk the indices that exist: a library that gets added is covered without
+  # anyone having to remember to move a bound.
   for library in "${!ENABLED_LIBRARIES[@]}"; do
     if [[ ${ENABLED_LIBRARIES[$library]} -eq 1 ]]; then
       ENABLED_LIBRARY=$(get_library_name ${library} | sed 's/-/_/g')

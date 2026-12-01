@@ -136,62 +136,62 @@ jobs:
             echo
           done < <(find src -iname "config.log" -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2- | head -3)
 
-      # ⚠️ Les rustines de securite sont-elles DANS ce build ?
+      # ⚠️ Are the security patches IN this build?
       #
-      # Sur 6.0 et 7.1 les CVE arrivent par backport : `SOURCE_ID` ne bouge jamais, et
-      # rien dans le tag pinne ne distingue un arbre avec les correctifs d'un arbre
-      # sans. Un `prebuilt/` restaure du checkpoint peut donc expedier des binaires
-      # sans les correctifs, avec un `check-filters --pin` qui passe -- puisque la
-      # version, elle, est la bonne.
+      # On 6.0 and 7.1 the CVEs arrive as backports: `SOURCE_ID` never moves, and nothing
+      # in the pinned tag distinguishes a tree that carries the fixes from one that does
+      # not. A `prebuilt/` restored from the checkpoint can therefore ship binaries without
+      # the fixes, past a `check-filters --pin` that goes green -- because the version, after
+      # all, is the right one.
       #
-      # Chaque rustine appliquee s'inscrit desormais dans `prebuilt/.security-patches`.
-      # Ceci compare ce manifeste au jeu de rustines du depot et refuse de continuer
-      # s'il en manque une, quelle qu'en soit la raison.
-      # ⚠️ La chaine d'outils en usage est-elle celle que la ligne declare ?
+      # Every patch applied now records itself in `prebuilt/.security-patches`. This compares
+      # that manifest against the patch set in the repository and refuses to continue if one
+      # is missing, whatever the reason.
+      # ⚠️ Is the toolchain in use the one this line declares?
       #
-      # C'est deja arrive : 8.1.3 a ete publie en annoncant le r27c alors que l'URL de
-      # telechargement du workflow pointait encore sur le r26c. Deux endroits nomment le
-      # NDK et rien ne les comparait. Maven Central etant immuable, une version publiee
-      # sur la foi d'une chaine d'outils qui n'est pas la sienne ne se corrige pas.
+      # It has happened: 8.1.3 shipped announcing r27c while the workflow's download URL
+      # still pointed at r26c. Two places name the NDK and nothing compared them. Maven
+      # Central being immutable, a version published on the strength of a toolchain that is
+      # not its own cannot be corrected.
       - name: The NDK in use is the one this line declares
         run: python3 ../tools/check-ndk.py
 
       - name: The security patches are in this build
         run: python3 ../tools/check-security-patches.py
 
-      # ⚠️ On lit l'AAR LIVRE, pas l'arbre de compilation.
+      # ⚠️ We read the DELIVERED AAR, not the build tree.
       #
-      # L'etape precedente parcourait `find prebuilt -name "*.so"`. Elle ne voyait donc
-      # pas `libc++_shared.so`, que Gradle ajoute en fabriquant l'AAR et qui est copiee
-      # telle quelle du NDK -- aucun drapeau d'edition de liens ne l'atteint. Et elle ne
-      # regardait que p_align, jamais PT_GNU_RELRO.
+      # The previous step walked `find prebuilt -name "*.so"`. It therefore never saw
+      # `libc++_shared.so`, which Gradle adds while packaging the AAR and which is copied
+      # verbatim from the NDK -- no link flag of ours reaches it. And it only looked at
+      # p_align, never at PT_GNU_RELRO.
       #
-      # Mesure du 2026-09-25 : elle etait verte sur les lignes 6.0 et 7.1 alors que
-      # 7 de leurs 9 paliers publies ne se chargeaient pas du tout --
-      # `dlopen failed: can't enable GNU RELRO protection … Out of memory`, parce que
-      # le lld du NDK r26c arrondit RELRO a 16 Ko sans completer le dernier LOAD.
+      # Measured 2026-09-25: it was green on the 6.0 and 7.1 lines while 7 of their 9
+      # published tiers would not load at all --
+      # `dlopen failed: can't enable GNU RELRO protection … Out of memory` -- because the
+      # NDK r26c lld rounds RELRO up to 16 KB without padding the last LOAD.
       #
-      # Ce qu'un client installe, c'est l'AAR. C'est donc l'AAR qu'on lit.
+      # What a customer installs is the AAR. So the AAR is what we read.
       - name: The native libraries can be loaded (16 KB pages, RELRO)
         run: python3 ../tools/check-elf-16kb.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar
 
-      # ⚠️ La revision est-elle DANS l'AAR ?
+      # ⚠️ Is the revision IN the AAR?
       #
-      # Mesure du 2026-12-01 : un tiers a demande la source correspondante de
-      # ffmpeg-kit-full:8.1.7 et proposait de construire depuis le tag de la release qui
-      # porte cet AAR. Ce tag ne le construit pas. Un tag dit ce qui a ete livre, pas ce
-      # qui l'a construit -- et un AAR vendu comme fichier n'a aucun POM pour le dire.
+      # Measured 2026-12-01: a third party asked for the corresponding source of
+      # ffmpeg-kit-full:8.1.7 and proposed building from the tag of the release that holds
+      # that AAR. That tag does not build it. A tag says what was RELEASED, not what BUILT
+      # it -- and an AAR sold as a file has no POM to say so.
       #
-      # Ceci lit le tampon DANS l'AAR, pas le build.gradle censé l'avoir ecrit.
+      # This reads the stamp OUT OF the AAR, not the build.gradle meant to have written it.
       - name: The artifact names the revision that built it
         run: python3 ../tools/check-build-info.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar --line 6.0
 
-      # ⚠️ Chaque bibliotheque tierce livree a-t-elle sa licence DANS l'AAR ?
+      # ⚠️ Does every third-party library shipped carry its licence IN the AAR?
       #
-      # Mesure du 2026-12-01 : les AAR payants 8.1 embarquent libwhisperkit.so et aucune
-      # licence whisper. La boucle de copie d'android.sh parcourait {0..49} alors que
-      # LIBRARY_WHISPER=92 -- la seule bibliotheque ajoutee apres le bloc Linux, donc la
-      # seule hors de la boucle. La boucle reussissait ; elle ne visitait pas cet indice.
+      # Measured 2026-12-01: the paid 8.1 AARs ship libwhisperkit.so and no whisper licence.
+      # The copy loop in android.sh walked {0..49} while LIBRARY_WHISPER=92 -- the only
+      # library added after the Linux block, and so the only one outside the loop. The loop
+      # succeeded; it simply never visited that index.
       - name: Every third-party library shipped carries its licence
         run: python3 ../tools/check-licenses.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar
 

@@ -59,7 +59,7 @@ def crs(chemin: str) -> int:
     try:
         return contenu_suivi(chemin).count(b"\r\n")
     except subprocess.CalledProcessError:
-        # Pas dans l'index (fichier nomme a la main, ou non suivi) : on lit le disque.
+        # Not in the index (named by hand, or untracked): read from disk.
         with io.open(chemin, "rb") as f:
             return f.read().count(b"\r\n")
 
