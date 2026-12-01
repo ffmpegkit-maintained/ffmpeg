@@ -55,7 +55,14 @@ CENTRAL = "https://repo1.maven.org/maven2/dev/ffmpegkit-maintained"
 GROUPE = "dev.ffmpegkit-maintained"
 
 # Maven artifactId -> prefix of the .aar asset inside the GitHub Release.
+# The PRIMARY artifact was missing from the first version of this table, and it is the
+# one developers actually depend on. Its release asset is not named after it -- it is
+# ffmpeg-kit-free / -free71 / -free81, with or without the x86_64 suffix depending on
+# when the line gained that ABI -- so a name prefix cannot find it. The asset is
+# therefore resolved by SIZE: whichever asset of that release weighs exactly what Maven
+# Central serves. A name is a label; the bytes are the artifact.
 ARTEFACTS = {
+    "ffmpeg": "ffmpeg-kit-free",
     "ffmpeg-kit-full": "ffmpeg-kit-full-",
     "ffmpeg-kit-full-gpl": "ffmpeg-kit-full-gpl-",
     "ffmpeg-kit-min": "ffmpeg-kit-min-",
@@ -147,21 +154,24 @@ def mesurer():
             if rel is None:
                 manquants.append(f"{artefact}:{version} -- aucune release {tag}")
                 continue
-            actif = next(
-                (
-                    a
-                    for a in rel["assets"]
-                    if re.match(re.escape(prefixe) + r"\d", a["name"])
-                ),
-                None,
-            )
+            octets_central = taille(f"{CENTRAL}/{artefact}/{version}/{artefact}-{version}.aar")
+
+            # Resolve by bytes first. Several tiers can share a release, and an asset
+            # name is a label we chose -- the size is what Maven Central actually
+            # serves. The name prefix only breaks a tie.
+            memes = [a for a in rel["assets"] if a["size"] == octets_central]
+            if len(memes) > 1:
+                memes = [
+                    a for a in memes if a["name"].startswith(prefixe)
+                ] or memes[:1]
+            actif = memes[0] if memes else None
             if actif is None:
                 manquants.append(
-                    f"{artefact}:{version} -- aucun actif {prefixe}* dans {tag}"
+                    f"{artefact}:{version} -- no asset of {octets_central} bytes in {tag}"
+                    f" (Maven Central serves that size; the release holds none)"
                 )
                 continue
 
-            octets_central = taille(f"{CENTRAL}/{artefact}/{version}/{artefact}-{version}.aar")
             depose = actif["created_at"]
             revision, _ = git("rev-list", "-1", f"--before={depose}", "main")
             ligne_lts = source.rsplit(".", 1)[0]
