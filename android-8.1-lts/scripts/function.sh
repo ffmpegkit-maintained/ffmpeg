@@ -1805,7 +1805,7 @@ get_external_library_license_path() {
   30) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING.txt" ;;
   43) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYRIGHT" ;;
   46) echo "${BASEDIR}/src/$(get_library_name "$1")/leptonica-license.txt" ;;
-  4 | 10 | 13 | 17 | 21 | 27 | 31 | 32 | 36 | 40 | 49) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE" ;;
+  4 | 10 | 13 | 17 | 21 | 27 | 31 | 32 | 36 | 40 | 49 | 92) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE" ;;
   *) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING" ;;
   esac
 }

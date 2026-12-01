@@ -306,7 +306,13 @@ if [[ -n ${ANDROID_ARCHITECTURES} ]]; then
   # COPY EXTERNAL LIBRARY LICENSES
   LICENSE_BASEDIR="${BASEDIR}"/android/ffmpeg-kit-android-lib/src/main/res/raw
   rm -f "${LICENSE_BASEDIR}"/*.txt 1>>"${BASEDIR}"/build.log 2>&1 || exit 1
-  for library in {0..49}; do
+  # ⚠️ Cette borne etait litterale : {0..49}. Mesure du 2026-12-01 : les AAR payants
+  # 8.1 embarquent libwhisperkit.so et AUCUNE licence whisper, parce que
+  # LIBRARY_WHISPER=92 tombe hors de la boucle. La licence MIT de whisper.cpp exige
+  # que son avis accompagne le binaire, et un produit vendu partait sans.
+  # On parcourt desormais les indices qui existent : une bibliotheque ajoutee est
+  # couverte sans que personne ait a se souvenir de deplacer une borne.
+  for library in "${!ENABLED_LIBRARIES[@]}"; do
     if [[ ${ENABLED_LIBRARIES[$library]} -eq 1 ]]; then
       ENABLED_LIBRARY=$(get_library_name ${library} | sed 's/-/_/g')
       LICENSE_FILE="${LICENSE_BASEDIR}/license_${ENABLED_LIBRARY}.txt"

@@ -183,6 +183,15 @@ jobs:
       - name: The artifact names the revision that built it
         run: python3 ../tools/check-build-info.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar --line 6.0
 
+      # ⚠️ Chaque bibliotheque tierce livree a-t-elle sa licence DANS l'AAR ?
+      #
+      # Mesure du 2026-12-01 : les AAR payants 8.1 embarquent libwhisperkit.so et aucune
+      # licence whisper. La boucle de copie d'android.sh parcourait {0..49} alors que
+      # LIBRARY_WHISPER=92 -- la seule bibliotheque ajoutee apres le bloc Linux, donc la
+      # seule hors de la boucle. La boucle reussissait ; elle ne visitait pas cet indice.
+      - name: Every third-party library shipped carries its licence
+        run: python3 ../tools/check-licenses.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar
+
       - name: Upload AAR artifact
         uses: actions/upload-artifact@v7
         with:
