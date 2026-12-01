@@ -268,6 +268,8 @@ wrappers hit. The natural companion: download with yt-dlp-android, process and t
 
 - [docs/MIGRATION.md](docs/MIGRATION.md) — moving from `com.arthenica:ffmpeg-kit-*`
 - [docs/BUILD.md](docs/BUILD.md) — building the native libraries and AAR from source
+- [docs/CORRESPONDING-SOURCE.md](docs/CORRESPONDING-SOURCE.md) — which revision built each
+  published AAR, and how to rebuild it (LGPL/GPL corresponding source)
 - [docs/PATCH-NOTES.md](docs/PATCH-NOTES.md) — changes vs upstream, release by release, incl. security
 - [docs/WHISPERKIT.md](docs/WHISPERKIT.md) — full WhisperKit reference
 - [GitHub wiki](https://github.com/ffmpegkit-maintained/ffmpeg/wiki) — FAQ, troubleshooting, compatibility
@@ -278,6 +280,9 @@ wrappers hit. The natural companion: download with yt-dlp-android, process and t
 
 The LGPL variants are distributed under the **GNU Lesser General Public License v3.0**; the
 `-gpl` variants under the **GNU General Public License v3.0**. See [LICENSE](LICENSE). Third-party
+The corresponding source for every published binary — the revision that built it, and the
+command to rebuild it — is listed in
+[docs/CORRESPONDING-SOURCE.md](docs/CORRESPONDING-SOURCE.md). Third-party
 components retain their original licenses — see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt),
 bundled in the AAR and readable at runtime via
 `context.assets.open("THIRD-PARTY-NOTICES.txt")`.

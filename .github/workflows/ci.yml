@@ -73,6 +73,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # check-provenance.py resolves revisions by date: on a shallow clone
+          # `rev-list --before` answers from the only commit it has, and the
+          # guard would go green for the wrong reason.
+          fetch-depth: 0
+          fetch-tags: true
 
       # The 8.1 security build of 2026-09-24 died sourcing function.sh: the scripts had
       # been edited from a Windows checkout with core.autocrlf=true, and the CRLF
@@ -116,4 +122,33 @@ jobs:
 
       - name: No pointer freed on an error path without an initialiser
         run: python3 tools/check-uninit-free.py
+
+      # Twice in a week a third party asked for the corresponding source of a published
+      # LGPL binary, and twice the answer was worse than expected.
+      #
+      # 2026-11-24, ffmpeg-kit-full:7.1.6 -- the CI runs that could have identified the
+      # build had been purged by routine cleanup. We had to answer "we cannot identify
+      # it".
+      #
+      # 2026-11-30, ffmpeg-kit-full:8.1.7 -- the requester proposed building from
+      # v8.1.7-lts-android, the tag whose GitHub Release holds the very .aar that went to
+      # Maven Central. That tag's android.sh predates f81a7d4, and without it
+      # `--full --disable-lib-tesseract` deadlocks the dependency loop forever: no error,
+      # no timeout, just silence. He would have hung. On the 6.0 line it is worse:
+      # v6.0.3-lts-android pins FFmpeg n6.0 while the published 6.0.3 was built from
+      # n6.1.6 -- the tag names the wrong source.
+      #
+      # A release tag marks what was RELEASED. This checks the thing that was missing:
+      # that every coordinate live on Maven Central names the revision that BUILT it,
+      # that the bytes still match the release asset they came from, and that each such
+      # revision carries an immutable tag -- an untagged commit is reachable only from a
+      # branch, and a branch moves.
+      #
+      # It needs the full history and the tags: `rev-list --before` on a shallow clone
+      # answers from the only commit it has, which would make every row agree with
+      # itself and the check green for the wrong reason.
+      - name: Every published binary names the revision that built it
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/check-provenance.py
 
