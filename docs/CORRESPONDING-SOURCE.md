@@ -8,6 +8,36 @@ If you only need one sentence: build from the **build revision** listed in the t
 below, not from the release tag. On this repository those are routinely days apart, and
 the difference is not cosmetic. See [Why not the release tag?](#why-not-the-release-tag)
 
+## Read it off the binary
+
+From the builds made after 2026-12-01, every AAR carries its own answer, so you do not
+have to trust a table at all:
+
+```
+unzip -p ffmpeg-kit.aar assets/ffmpeg-kit-build.properties
+```
+
+```
+repository=https://github.com/ffmpegkit-maintained/ffmpeg
+revision=<the commit that built this file>
+revision.date=...
+revision.clean=true
+lts.line=8.1
+ffmpeg.pin=n8.1.3
+ndk.version=27.2.12479018
+```
+
+It is readable at runtime too, via `context.assets.open("ffmpeg-kit-build.properties")`.
+A CI guard (`tools/check-build-info.py`) reads that file **out of the finished AAR** and
+refuses to ship one whose revision is missing, is not a real commit id, was built from a
+dirty tree, or whose pin disagrees with `scripts/source.sh` in the tree being built.
+
+This matters most for the paid tiers: they are sold as `.aar` files, with no POM and no
+Maven coordinate, and the `-gpl` variants carry a corresponding-source obligation toward
+every buyer. A file that names its own revision answers that on its own. Binaries
+published before that date do not carry the stamp — for those, the table below is the
+answer.
+
 ## How to rebuild
 
 ```bash

@@ -122,3 +122,83 @@ dependencies {
     testImplementation "androidx.test.ext:junit:1.1.5"
     testImplementation 'org.json:json:20230618'
 }
+
+// ==========================================================================
+// La revision qui a construit cet AAR est ECRITE DEDANS.
+//
+// Mesure du 2026-12-01 : un tiers a demande la source correspondante de
+// ffmpeg-kit-full:8.1.7 (LGPL) et proposait de construire depuis le tag dont la
+// release porte l'AAR publie. Ce tag ne le construit pas -- il lui manque le
+// filet libpng, sans lequel la compilation se bloque indefiniment. Un tag de
+// release dit ce qui a ete LIVRE, pas ce qui l'a CONSTRUIT.
+//
+// Le POM a recu <scm><tag>, mais les paliers payants sont vendus comme fichiers
+// AAR, sans POM -- et les variantes GPL portent une obligation de source
+// correspondante envers CHAQUE acheteur. Pour eux, rien ne nommait la revision :
+// ni les notes de release, ni le POM, ni le binaire.
+//
+// Un run CI se purge, une branche bouge, un POM n'accompagne pas un fichier
+// vendu. Une revision gravee dans le livrable suit le livrable.
+//
+// Lisible a l'execution :
+//   context.assets.open("ffmpeg-kit-build.properties")
+// ==========================================================================
+def ffmpegKitBuildInfoDir = new File(buildDir, "generated/ffmpegkit-build-info")
+
+def ffmpegKitGit = { String... args ->
+    try {
+        def pb = new ProcessBuilder(["git"] + (args as List))
+        pb.directory(project.file("../../.."))   // racine du depot (module = android-X-lts/android/ffmpeg-kit-android-lib)
+        pb.redirectErrorStream(true)
+        def p = pb.start()
+        def out = p.inputStream.getText("UTF-8").trim()
+        p.waitFor()
+        return p.exitValue() == 0 ? out : ""
+    } catch (Exception ignored) {
+        return ""
+    }
+}
+
+tasks.register("writeFfmpegKitBuildInfo") {
+    description = "Ecrit la revision de construction dans les assets de l'AAR"
+    outputs.dir(ffmpegKitBuildInfoDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        def revision = ffmpegKitGit("rev-parse", "HEAD")
+        def dateRev = ffmpegKitGit("log", "-1", "--format=%cI")
+        def propre = ffmpegKitGit("status", "--porcelain").isEmpty()
+
+        // Le pin FFmpeg se lit dans scripts/source.sh, pas dans une constante
+        // recopiee : c'est une table recopiee qui avait deja produit la derive.
+        def pin = "unavailable"
+        def src = project.file("../../scripts/source.sh")
+        if (src.exists()) {
+            def m = (src.getText("UTF-8") =~ /(?s)\n  ffmpeg\)(.*?)\n\s*;;/)
+            if (m.find()) {
+                def mm = (m.group(1) =~ /SOURCE_ID="([^"]+)"/)
+                if (mm.find()) pin = mm.group(1)
+            }
+        }
+
+        ffmpegKitBuildInfoDir.mkdirs()
+        new File(ffmpegKitBuildInfoDir, "ffmpeg-kit-build.properties").withWriter("UTF-8") { w ->
+            w.write("# Corresponding source for this binary.\n")
+            w.write("# https://github.com/ffmpegkit-maintained/ffmpeg/blob/main/docs/CORRESPONDING-SOURCE.md\n")
+            w.write("repository=https://github.com/ffmpegkit-maintained/ffmpeg\n")
+            w.write("revision=" + (revision ?: "unavailable (built without git metadata)") + "\n")
+            w.write("revision.date=" + (dateRev ?: "unavailable") + "\n")
+            w.write("revision.clean=" + propre + "\n")
+            w.write("lts.line=7.1\n")
+            w.write("version=" + android.defaultConfig.versionName + "\n")
+            w.write("ffmpeg.pin=" + pin + "\n")
+            w.write("ndk.version=" + android.ndkVersion + "\n")
+        }
+    }
+}
+
+android.sourceSets.main.assets.srcDir(ffmpegKitBuildInfoDir)
+tasks.configureEach { t ->
+    if (t.name ==~ /(?i)(merge|package|generate).*assets.*/) {
+        t.dependsOn("writeFfmpegKitBuildInfo")
+    }
+}

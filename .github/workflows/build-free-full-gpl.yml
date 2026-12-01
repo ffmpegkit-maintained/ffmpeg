@@ -164,6 +164,17 @@ jobs:
       - name: The native libraries can be loaded (16 KB pages, RELRO)
         run: python3 ../tools/check-elf-16kb.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar
 
+      # ⚠️ La revision est-elle DANS l'AAR ?
+      #
+      # Mesure du 2026-12-01 : un tiers a demande la source correspondante de
+      # ffmpeg-kit-full:8.1.7 et proposait de construire depuis le tag de la release qui
+      # porte cet AAR. Ce tag ne le construit pas. Un tag dit ce qui a ete livre, pas ce
+      # qui l'a construit -- et un AAR vendu comme fichier n'a aucun POM pour le dire.
+      #
+      # Ceci lit le tampon DANS l'AAR, pas le build.gradle censé l'avoir ecrit.
+      - name: The artifact names the revision that built it
+        run: python3 ../tools/check-build-info.py prebuilt/bundle-android-aar/ffmpeg-kit/ffmpeg-kit.aar --line 6.0
+
       - name: Verify paid-tier-only libraries are absent (binary check)
         run: |
           set -e
