@@ -306,15 +306,35 @@ if [[ -n ${ANDROID_ARCHITECTURES} ]]; then
   # COPY EXTERNAL LIBRARY LICENSES
   LICENSE_BASEDIR="${BASEDIR}"/android/ffmpeg-kit-android-lib/src/main/res/raw
   rm -f "${LICENSE_BASEDIR}"/*.txt 1>>"${BASEDIR}"/build.log 2>&1 || exit 1
-  # ⚠️ This bound used to be a literal: {0..49}. Measured 2026-12-01: the paid 8.1
-  # AARs ship libwhisperkit.so and NO whisper licence, because LIBRARY_WHISPER=92
-  # falls outside the loop. whisper.cpp is MIT, which requires its notice to
-  # accompany the binary, and a product being sold was going out without it.
-  # We now walk the indices that exist: a library that gets added is covered without
-  # anyone having to remember to move a bound.
+  # ⚠️ The bound used to be a literal: {0..49}. Measured 2026-12-01: the paid 8.1 AARs
+  # ship libwhisperkit.so and NO whisper licence, because LIBRARY_WHISPER=92 falls
+  # outside it. whisper.cpp is MIT and requires its notice to accompany the binary, so a
+  # product being sold was going out without it.
+  #
+  # ⚠️ But {0..49} was not arbitrary either, and widening it to every index broke all six
+  # paid builds the same day: indices 50+ are platform features -- system zlib,
+  # MediaCodec, the Apple frameworks, the Linux block -- with no source tree and so no
+  # licence to copy. copy_external_library_license_file failed on android_zlib and the
+  # build stopped after an hour of compiling. whisper (92) was the single real library
+  # filed after that block.
+  #
+  # So the criterion is no longer a number but a fact: a library we FETCHED has a source
+  # tree under src/, and that is where its licence lives. A platform feature has neither.
   for library in "${!ENABLED_LIBRARIES[@]}"; do
     if [[ ${ENABLED_LIBRARIES[$library]} -eq 1 ]]; then
-      ENABLED_LIBRARY=$(get_library_name ${library} | sed 's/-/_/g')
+      LIBRARY_RAW_NAME=$(get_library_name ${library})
+      ENABLED_LIBRARY=$(echo "${LIBRARY_RAW_NAME}" | sed 's/-/_/g')
+
+      # ⚠️ The empty name first: get_library_name returns "" for some platform indices
+      # (50 on this line), and "${BASEDIR}/src/" IS an existing directory -- the source
+      # test would pass and the copy would then fail on src//COPYING. Measured with the
+      # project's own functions before republishing.
+      if [[ -z "${LIBRARY_RAW_NAME}" ]] || [[ ! -d "${BASEDIR}/src/${LIBRARY_RAW_NAME}" ]]; then
+        echo -e "DEBUG: ${ENABLED_LIBRARY} has no source tree under src/ - platform feature, no license to copy
+" 1>>"${BASEDIR}"/build.log 2>&1
+        continue
+      fi
+
       LICENSE_FILE="${LICENSE_BASEDIR}/license_${ENABLED_LIBRARY}.txt"
 
       RC=$(copy_external_library_license_file ${library} "${LICENSE_FILE}")
@@ -328,6 +348,20 @@ if [[ -n ${ANDROID_ARCHITECTURES} ]]; then
       echo -e "DEBUG: Copied the license file of ${ENABLED_LIBRARY} successfully\n" 1>>"${BASEDIR}"/build.log 2>&1
     fi
   done
+
+  # ⚠️ A skip must not be able to hide the very defect this loop was fixed for. If
+  # whisper is enabled, its licence is not optional: refuse here rather than let
+  # check-licenses.py catch it at the end of a three-hour build.
+  if [[ ${ENABLED_LIBRARIES[$LIBRARY_WHISPER]} -eq 1 ]] && [[ ! -s "${LICENSE_BASEDIR}/license_whisper.txt" ]]; then
+    echo -e "DEBUG: whisper is enabled but license_whisper.txt is missing or empty
+" 1>>"${BASEDIR}"/build.log 2>&1
+    echo -e "failed
+
+whisper is enabled but its license was not copied. whisper.cpp is MIT:
+its notice must accompany the binary.
+"
+    exit 1
+  fi
 
   # COPY CUSTOM LIBRARY LICENSES
   for custom_library_index in "${CUSTOM_LIBRARIES[@]}"; do
