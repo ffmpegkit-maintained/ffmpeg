@@ -47,15 +47,16 @@ get_library_source() {
     # The first two ARE reachable: the vobsub demuxer and the adx decoder are both
     # registered in the published .so, checked by scanning the artifacts rather than
     # by reading the configure line.
-    # ⚠️ Amont direct (FFmpeg/FFmpeg), et non le miroir arthenica, pour cette ligne.
+    # NOTE: ffmpeg is pulled straight from upstream (FFmpeg/FFmpeg), not the
+    # arthenica mirror, on this line.
     #
-    # Mesure du 2026-12-09 : au tag commun n8.1.3 les deux depots sont IDENTIQUES --
-    # meme objet de tag 23151b11c7, meme commit 1041abdc96. arthenica/FFmpeg est un
-    # miroir fidele, pas un fork. Mais il n'a pas encore n8.1.4, qui est 1040 commits
-    # devant n8.1.3, zero derriere, et n'apporte que des durcissements de bornes.
+    # Measured 2026-12-09: at the common tag n8.1.3 the two repositories are IDENTICAL
+    # -- same tag object 23151b11c7, same commit 1041abdc96. arthenica/FFmpeg is a
+    # faithful mirror, not a fork. But it does not carry n8.1.4 yet, which is 1040
+    # commits ahead of n8.1.3, zero behind, and brings only bounds hardening.
     #
-    # Tirer de l'amont ne change donc pas la nature des sources : ca retire un
-    # intermediaire qui a pris du retard.
+    # Pulling from upstream therefore does not change the nature of the sources: it
+    # removes an intermediary that had fallen behind.
     SOURCE_REPO_URL="https://github.com/FFmpeg/FFmpeg"
     SOURCE_ID="n8.1.4"
     SOURCE_TYPE="TAG"
