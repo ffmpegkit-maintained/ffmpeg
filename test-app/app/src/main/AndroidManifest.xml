@@ -12,5 +12,6 @@
         <activity android:name=".AcceptanceActivity" android:exported="true" />
         <activity android:name=".ExtraActivity" android:exported="true" />
         <activity android:name=".PerfActivity" android:exported="true" />
+        <activity android:name=".WhisperActivity" android:exported="true" />
     </application>
 </manifest>
