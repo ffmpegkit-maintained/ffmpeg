@@ -32,8 +32,21 @@ get_library_source() {
     SOURCE_TYPE="TAG"
     ;;
   ffmpeg)
-    SOURCE_REPO_URL="https://github.com/arthenica/FFmpeg"
-    SOURCE_ID="n7.1.5"
+    SOURCE_REPO_URL="https://github.com/FFmpeg/FFmpeg"
+    # NOTE: ffmpeg is pulled straight from upstream (FFmpeg/FFmpeg) on all three lines.
+    #
+    # Measured 2026-12-09: at the common tag, arthenica/FFmpeg and FFmpeg/FFmpeg are
+    # IDENTICAL (n8.1.3: tag object 23151b11c7, commit 1041abdc96). The mirror is
+    # faithful, but it falls behind -- and ffmpeg is the one component where falling
+    # behind costs a CVE. The other 52 libraries stay on the arthenica mirrors.
+    #
+    # Measured 2026-12-10: the two CVE backports this line used to carry are ALREADY
+    # in this upstream release -- verified by reading the published code, not the
+    # release notes:
+    #   libavformat/mpeg.c   contains `s->streams[i]->id == stream_id`
+    #   libavcodec/adxdec.c  contains `int old_channels = c->channels;`
+    # The patches are therefore removed: an already-applied patch FAILS.
+    SOURCE_ID="n7.1.6"
     SOURCE_TYPE="TAG"
     ;;
   fontconfig)
