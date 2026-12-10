@@ -32,8 +32,20 @@ get_library_source() {
     SOURCE_TYPE="TAG"
     ;;
   ffmpeg)
-    SOURCE_REPO_URL="https://github.com/arthenica/FFmpeg"
-    SOURCE_ID="n7.1.5"
+    SOURCE_REPO_URL="https://github.com/FFmpeg/FFmpeg"
+    # ⚠️ Amont direct (FFmpeg/FFmpeg) pour ffmpeg, sur les trois lignes.
+    #
+    # Mesure du 2026-12-09 : au tag commun, arthenica/FFmpeg et FFmpeg/FFmpeg sont
+    # IDENTIQUES (n8.1.3 : objet de tag 23151b11c7, commit 1041abdc96). Le miroir est
+    # fidele, mais il prend du retard -- et ffmpeg est le composant ou le retard coute
+    # une CVE. Les 52 autres bibliotheques restent sur les miroirs arthenica.
+    #
+    # Mesure du 2026-12-10 : les deux backports CVE que cette ligne portait sont DEJA
+    # dans cette version amont -- verifie en lisant le code publie, pas les notes :
+    #   libavformat/mpeg.c   contient `s->streams[i]->id == stream_id`
+    #   libavcodec/adxdec.c  contient `int old_channels = c->channels;`
+    # Les rustines sont donc retirees : une rustine deja appliquee ECHOUE.
+    SOURCE_ID="n7.1.6"
     SOURCE_TYPE="TAG"
     ;;
   fontconfig)

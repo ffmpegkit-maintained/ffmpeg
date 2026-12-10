@@ -32,14 +32,26 @@ get_library_source() {
     SOURCE_TYPE="TAG"
     ;;
   ffmpeg)
-    SOURCE_REPO_URL="https://github.com/arthenica/FFmpeg"
+    SOURCE_REPO_URL="https://github.com/FFmpeg/FFmpeg"
     # Rebased from n6.0 to n6.1.6 (2026-07-11): upstream abandoned the strict 6.0.x branch
     # after n6.0.1, backporting security fixes only to 6.1.x. n6.1.6 closes CVE-2026-8461
     # (MagicYUV heap OOB write, CVSS 8.8), CVE-2025-59728 (DASH), CVE-2025-59733/31/32 (EXR),
     # and CVE-2026-30754 (rtpenc_h264_hevc) -- all verified present in n6.1.6's source by
     # direct inspection, not by trusting ffmpeg.org/security.html (which lags behind actual
     # branch backports).
-    SOURCE_ID="n6.1.6"
+    # ⚠️ Amont direct (FFmpeg/FFmpeg) pour ffmpeg, sur les trois lignes.
+    #
+    # Mesure du 2026-12-09 : au tag commun, arthenica/FFmpeg et FFmpeg/FFmpeg sont
+    # IDENTIQUES (n8.1.3 : objet de tag 23151b11c7, commit 1041abdc96). Le miroir est
+    # fidele, mais il prend du retard -- et ffmpeg est le composant ou le retard coute
+    # une CVE. Les 52 autres bibliotheques restent sur les miroirs arthenica.
+    #
+    # Mesure du 2026-12-10 : les deux backports CVE que cette ligne portait sont DEJA
+    # dans cette version amont -- verifie en lisant le code publie, pas les notes :
+    #   libavformat/mpeg.c   contient `s->streams[i]->id == stream_id`
+    #   libavcodec/adxdec.c  contient `int old_channels = c->channels;`
+    # Les rustines sont donc retirees : une rustine deja appliquee ECHOUE.
+    SOURCE_ID="n6.1.7"
     SOURCE_TYPE="TAG"
     ;;
   fontconfig)
